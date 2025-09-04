@@ -1,4 +1,8 @@
 package com.example.todolist.auth.entity;
 
-public class AuthProvider {
+public enum AuthProvider {
+    LOCAL,
+    GOOGLE,
+    FACEBOOK,
+    GITHUB
 }
