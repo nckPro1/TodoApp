@@ -34,6 +34,7 @@ public class PasswordService {
      * Gửi mail reset mật khẩu
      */
     public void sendPasswordResetEmail(String email) {
+        email = email == null ? null : email.trim().toLowerCase();
         Optional<User> optionalUser = userRepo.findByEmail(email);
         if (optionalUser.isEmpty()) {
             throw new RuntimeException("Không tìm thấy tài khoản với email này!");
@@ -52,10 +53,14 @@ public class PasswordService {
         String resetLink = "http://localhost:8080/auth/reset-password?token=" + token.getToken();
 
         // Soạn email
+        String displayName = (user.getDisplayName() != null && !user.getDisplayName().isBlank())
+                ? user.getDisplayName()
+                : user.getEmail();
+
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(user.getEmail());
         message.setSubject("Đặt lại mật khẩu - TodoList");
-        message.setText("Xin chào " + user.getUsername() + ",\n\n"
+        message.setText("Xin chào " + displayName + ",\n\n"
                 + "Bạn đã yêu cầu đặt lại mật khẩu.\n"
                 + "Vui lòng click vào link sau để đặt lại mật khẩu (có hiệu lực trong 30 phút):\n"
                 + resetLink + "\n\n"

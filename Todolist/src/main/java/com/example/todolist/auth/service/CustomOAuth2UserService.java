@@ -5,7 +5,6 @@ import com.example.todolist.auth.entity.Role;
 import com.example.todolist.auth.entity.User;
 import com.example.todolist.auth.repository.RoleRepository;
 import com.example.todolist.auth.repository.UserRepository;
-
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
@@ -50,7 +49,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             if (user.getAuthProvider() == AuthProvider.LOCAL) {
                 throw new OAuth2AuthenticationException(
                         "Email " + email + " đã được đăng ký bằng tài khoản Local. " +
-                                "Vui lòng đăng nhập bằng username/password."
+                                "Vui lòng đăng nhập bằng email/password."
                 );
             }
 
@@ -61,9 +60,20 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         // Nếu chưa có user trong DB → tạo mới
         User newUser = new User();
         newUser.setEmail(email);
-        newUser.setUsername(email);   // username = email
         newUser.setPassword("");      // OAuth2 user không có password local
         newUser.setAuthProvider(AuthProvider.GOOGLE);
+
+        // Dùng tên hiển thị từ Google (name) nếu có
+        String name = oauthUser.getAttribute("name");
+        if (name != null) {
+            newUser.setDisplayName(name);
+        }
+
+        // Nếu có ảnh đại diện từ Google → set avatar
+        String picture = oauthUser.getAttribute("picture");
+        if (picture != null) {
+            newUser.setAvatar(picture);
+        }
 
         Role defaultRole = roleRepository.findByName("USER_BASIC")
                 .orElseThrow(() -> new RuntimeException("Role USER_BASIC chưa tồn tại trong DB"));
@@ -82,8 +92,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         return new DefaultOAuth2User(
                 authorities,
                 oauthUser.getAttributes(),
-                "email" // key chính để lấy username
+                "email" // key chính để xác định danh tính
         );
     }
 }
-

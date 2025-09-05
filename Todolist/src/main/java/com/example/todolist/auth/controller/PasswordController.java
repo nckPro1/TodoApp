@@ -23,7 +23,7 @@ public class PasswordController {
     @PostMapping("/forgot-password")
     public String processForgotPassword(@RequestParam("email") String email, Model model) {
         try {
-            passwordService.sendPasswordResetEmail(email);
+            passwordService.sendPasswordResetEmail(email == null ? null : email.trim().toLowerCase());
             model.addAttribute("message", "Kiểm tra email của bạn để đặt lại mật khẩu!");
         } catch (Exception e) {
             model.addAttribute("error", e.getMessage());

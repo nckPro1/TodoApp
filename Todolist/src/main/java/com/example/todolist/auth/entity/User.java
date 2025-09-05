@@ -11,20 +11,18 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 50)
-    private String username; // định danh, login
-
     @Column(nullable = false, unique = true, length = 100)
-    private String email;
+    private String email; // dùng làm login chính
 
     @Column(nullable = false)
     private String password;
 
-    @Column(name = "display_name", nullable = true, length = 100)
+    @Column(name = "display_name", length = 100)
     private String displayName;
 
+    @Column(name = "avatar_url", length = 255)  // ✅ sửa lại cho đúng DB
+    private String avatar; // link ảnh đại diện
 
-    // phân loại account (LOCAL / GOOGLE / FACEBOOK / GITHUB ...)
     @Enumerated(EnumType.STRING)
     @Column(name = "auth_provider", nullable = false)
     private AuthProvider authProvider = AuthProvider.LOCAL;
@@ -44,14 +42,6 @@ public class User {
 
     public void setId(Long id) {
         this.id = id;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
     }
 
     public String getEmail() {
@@ -76,6 +66,14 @@ public class User {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
     }
 
     public AuthProvider getAuthProvider() {

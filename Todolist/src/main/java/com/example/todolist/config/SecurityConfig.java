@@ -2,15 +2,17 @@ package com.example.todolist.config;
 
 import com.example.todolist.auth.service.CustomOAuth2UserService;
 import com.example.todolist.auth.service.CustomUserDetailsService;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 
+@EnableMethodSecurity  // Cho phép dùng @PreAuthorize trong controller
 @Configuration
 public class SecurityConfig {
 
@@ -23,13 +25,13 @@ public class SecurityConfig {
         this.customOAuth2UserService = customOAuth2UserService;
     }
 
-    // Mã hoá password cho form login
+    // Mã hoá password cho login
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // Provider cho login truyền thống (username/password)
+    // Provider cho login truyền thống (email/password)
     @Bean
     public DaoAuthenticationProvider authProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
@@ -38,34 +40,56 @@ public class SecurityConfig {
         return authProvider;
     }
 
-    // Cấu hình Spring Security
+    // Cần để AuthController gọi authenticate()
+    @Bean
+    public AuthenticationManager authenticationManager() {
+        return new org.springframework.security.authentication.ProviderManager(authProvider());
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // Đăng ký DaoAuthenticationProvider để AuthenticationManager dùng cùng PasswordEncoder + UserDetailsService
+                .authenticationProvider(authProvider())
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/auth/**",   // login, register, forgot-password
+                                "/auth/**",   // login, register, forgot-password, otp
+                                "/otp/**",    // verify/resend OTP cần mở trước khi xác thực
                                 "/css/**",
                                 "/js/**",
-                                "/oauth2/**"  // cho phép OAuth2 endpoints
+                                "/images/**",
+                                "/oauth2/**"
                         ).permitAll()
+
+                        // Quản lý user: chỉ Admin
+                        .requestMatchers("/admin/**").hasAuthority("MANAGE_USERS")
+
+                        // Staff
+                        .requestMatchers("/staff/**").hasAnyAuthority("VIEW_CUSTOMERS", "MANAGE_SUBSCRIPTIONS")
+
+                        // Marketer
+                        .requestMatchers("/marketing/**").hasAuthority("MANAGE_MARKETING")
+
+                        // Customer Basic
+                        .requestMatchers("/user/basic/**").hasAuthority("ACCESS_USER_BASIC")
+
+                        // Customer Pro
+                        .requestMatchers("/user/pro/**").hasAuthority("ACCESS_USER_PRO")
+
+                        // Các trang còn lại: cần đăng nhập
                         .anyRequest().authenticated()
                 )
-                // Form login truyền thống
-                .formLogin(form -> form
+                // ❌ Tắt formLogin mặc định, vì ta sẽ xử lý login trong AuthController
+                .formLogin(form -> form.disable())
+
+                // OAuth2 login với Google (vẫn giữ nguyên)
+                .oauth2Login(oauth2 -> oauth2
                         .loginPage("/auth/login")
                         .defaultSuccessUrl("/home", true)
-                        .permitAll()
+                        .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                 )
-                // OAuth2 login với Google
-                .oauth2Login(oauth2 -> oauth2
-                        .loginPage("/auth/login")          // dùng chung trang login
-                        .defaultSuccessUrl("/home", true)  // sau khi login xong -> home
-                        .userInfoEndpoint(userInfo ->
-                                userInfo.userService(customOAuth2UserService) // lưu user Google
-                        )
-                )
+
                 // Logout
                 .logout(logout -> logout
                         .logoutUrl("/auth/logout")
@@ -75,5 +99,4 @@ public class SecurityConfig {
 
         return http.build();
     }
-
 }

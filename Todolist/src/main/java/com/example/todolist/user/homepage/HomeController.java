@@ -34,7 +34,8 @@ public class HomeController {
         String displayName = user.getDisplayName();
         boolean showModal = (displayName == null || displayName.isBlank());
 
-        model.addAttribute("username", displayName != null ? displayName : user.getUsername());
+        // Hiển thị displayName nếu có, còn không thì fallback về email
+        model.addAttribute("username", displayName != null ? displayName : user.getEmail());
         model.addAttribute("showDisplayNameModal", showModal);
 
         return "user/home"; // trỏ đúng tới templates/user/home.html
@@ -66,10 +67,10 @@ public class HomeController {
             return userRepository.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found by email: " + email));
         } else {
-            // Local login → tìm theo username
-            String username = authentication.getName();
-            return userRepository.findByUsername(username)
-                    .orElseThrow(() -> new RuntimeException("User not found by username: " + username));
+            // Local login → Spring Security setName() = email
+            String email = authentication.getName();
+            return userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found by email: " + email));
         }
     }
 }
